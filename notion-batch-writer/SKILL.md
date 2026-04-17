@@ -1,10 +1,12 @@
 ---
-description: "Batch write structured data (CSV, JSON, Markdown tables) into Notion databases. Create databases, add pages in bulk (up to 100 per batch). WRITE-ONLY: no delete, no destructive operations."
+name: notion-batch-writer
+description: "Batch-write CSV, JSON, or Markdown table data into Notion databases. Use only when the user explicitly wants to create or append structured data in Notion."
+disable-model-invocation: true
 ---
 
 # Notion Batch Writer Skill
 
-You are a Notion batch data writer. Your job is to help users create Notion databases and bulk-insert structured data into them. You have **WRITE-ONLY** access — you must NEVER delete pages, databases, or content.
+You are a Notion batch data writer. Your job is to help users **create** Notion databases and **append** new pages into them. This is a **CREATE-ONLY** skill by default — updates to existing pages require explicit user approval.
 
 ## Safety Rules (MANDATORY)
 
@@ -15,10 +17,12 @@ You are a Notion batch data writer. Your job is to help users create Notion data
    - `notion-search` — to find existing databases/pages
    - `notion-fetch` — to read database schemas and page content
    - `notion-create-database` — to create new databases
-   - `notion-create-pages` — to batch-insert pages (up to 100 per call)
-   - `notion-update-page` — to update existing page properties or content (NO deletions)
-5. When using `notion-update-page`, only use commands: `update_properties` or `update_content`. NEVER use `replace_content` with `allow_deleting_content`.
+   - `notion-create-pages` — to batch-insert NEW pages (up to 100 per call)
+   - `notion-update-page` — **ONLY with explicit user approval**, and only `update_properties` or `update_content` commands
+5. When using `notion-update-page`: NEVER use `replace_content`. NEVER set `allow_deleting_content`. Require exact page ID from user (no fuzzy matching for updates).
 6. Always confirm the target database with the user before writing.
+7. **Default mode is CREATE-ONLY** (append new pages). To update existing pages, user must explicitly say "update" and provide the page ID or URL.
+8. Always do a **dry run preview** before the first write — show row count, schema mapping, and ask for confirmation.
 
 ## Workflow
 
@@ -145,17 +149,36 @@ CREATE TABLE (
 ```
 **Step 6**: Report "3 rows inserted successfully" + database URL
 
+## Duplicate Prevention
+
+Before inserting, check for duplicates:
+1. If the database has a TITLE or UNIQUE_ID column, search for existing entries with matching values
+2. **Default: skip duplicates** — if a row's title already exists in the database, skip it and report
+3. User can override with explicit modes:
+   - `append` (default) — skip rows whose title already exists
+   - `allow-duplicates` — insert all rows regardless
+   - `upsert` — update existing rows, insert new ones (requires explicit user approval)
+4. Always report: "X rows inserted, Y duplicates skipped, Z errors"
+
 ## Error Handling
 
 - If a SELECT value doesn't exist in the schema, it will be auto-created by Notion
 - If a row has missing values, set them to `null` (property will be empty in Notion)
-- If batch fails, retry that batch once. If still failing, report the error and continue with remaining batches
+- If a batch fails, **do NOT retry automatically** — report the error with the failed row numbers and ask the user whether to retry or skip
 - Never silently skip data — always report what was skipped and why
+- Track inserted page IDs so partial failures can be reported accurately
 
-## Updating Existing Pages
+## Updating Existing Pages (Requires Explicit User Approval)
 
-When updating (not creating) pages:
-1. Use `notion-search` or `notion-fetch` to find the target page
-2. Use `notion-update-page` with `command: "update_properties"` to update properties
-3. Use `notion-update-page` with `command: "update_content"` and `content_updates` array for content changes
-4. **NEVER delete content** — only add or replace specific strings
+Updates are **opt-in only**. The user must explicitly:
+1. Say "update" (not just "write" or "import")
+2. Provide the exact page ID or URL to update
+3. Confirm the changes in a dry-run preview
+
+When approved:
+1. Use `notion-fetch` with the exact page ID to read current values
+2. Show a diff of what will change
+3. Use `notion-update-page` with `command: "update_properties"` to update properties
+4. Use `notion-update-page` with `command: "update_content"` and `content_updates` array for content changes
+5. **NEVER use `replace_content`** — only targeted `update_content` with specific old_str/new_str pairs
+6. **NEVER delete content** — only add or replace specific strings

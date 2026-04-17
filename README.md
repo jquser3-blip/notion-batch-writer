@@ -7,7 +7,7 @@ A Claude Code skill that lets you batch-write structured data (CSV, JSON, Markdo
 - **Batch create** Notion databases with auto-detected schemas
 - **Bulk insert** up to 100 pages per API call from CSV/JSON/Markdown
 - **Auto-map** data types to Notion property types (Title, Number, Select, Checkbox, Date, etc.)
-- **Write-only safety** — skill explicitly prohibits all delete operations
+- **Create-only by default** — skill prohibits delete operations; updates require explicit user approval
 - **Progress reporting** — shows batch-by-batch progress for large datasets
 
 ## Prerequisites
@@ -22,17 +22,17 @@ A Claude Code skill that lets you batch-write structured data (CSV, JSON, Markdo
 
 ```bash
 # In your project directory
-mkdir -p .claude/skills
-curl -o .claude/skills/notion-batch-writer.md \
-  https://raw.githubusercontent.com/jquser3-blip/notion-batch-writer/main/notion-batch-writer.md
+mkdir -p .claude/skills/notion-batch-writer
+curl -o .claude/skills/notion-batch-writer/SKILL.md \
+  https://raw.githubusercontent.com/jquser3-blip/notion-batch-writer/main/notion-batch-writer/SKILL.md
 ```
 
 ### Option B: Add as a global skill
 
 ```bash
-mkdir -p ~/.claude/skills
-curl -o ~/.claude/skills/notion-batch-writer.md \
-  https://raw.githubusercontent.com/jquser3-blip/notion-batch-writer/main/notion-batch-writer.md
+mkdir -p ~/.claude/skills/notion-batch-writer
+curl -o ~/.claude/skills/notion-batch-writer/SKILL.md \
+  https://raw.githubusercontent.com/jquser3-blip/notion-batch-writer/main/notion-batch-writer/SKILL.md
 ```
 
 ## Usage
@@ -90,7 +90,6 @@ Claude will:
 | CSV | Point to a `.csv` file path |
 | JSON | Point to a `.json` file (array of objects) |
 | Markdown table | Paste inline or point to a `.md` file |
-| TSV | Point to a `.tsv` file |
 
 ## Supported Notion Property Types
 
@@ -109,13 +108,16 @@ Claude will:
 
 ## Safety Design
 
-This skill is **write-only by design**:
+This skill is **create-only by default**:
 
+- Default mode appends new pages only — no overwrites, no deletes
+- Updates require explicit user approval with exact page ID
 - Only uses `notion-create-database`, `notion-create-pages`, `notion-search`, `notion-fetch`, and `notion-update-page`
-- Never calls delete operations
-- `notion-update-page` is restricted to `update_properties` and `update_content` commands only
+- `notion-update-page` restricted to `update_properties` and `update_content` (never `replace_content`)
 - `allow_deleting_content` is always `false`
-- Always confirms target database with user before writing
+- `disable-model-invocation: true` — Claude will never auto-trigger this skill; user must invoke it explicitly
+- Dry-run preview before every first write
+- Duplicate detection: skips rows whose title already exists (configurable)
 
 ## Limitations
 
