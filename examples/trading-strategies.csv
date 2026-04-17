@@ -1,0 +1,7 @@
+Name,Source,Category,Timeframe,Market,Level,Difficulty,Backtested,WinRate,AnnualReturn,CoreLogic
+3L-R Pattern,Harris (Active Trader),Pattern,Daily,Stocks,Level1,Easy,Yes,74.14,,3 lower lows + today high > 3-day-ago high → buy
+IBS Stocks,Knapp (Active Trader),Mean Reversion,Daily,17-stock portfolio,Level1,Easy,Yes,64.94,12.52%,5-day IBS<40 buy / IBS>60 sell
+Double Dipper,Cruset (Active Trader),Mean Reversion,Daily,17-stock portfolio,Level1,Easy,Yes,60.5,9.86%,Close-3%/-4% limit buy → +3% target or 3-day exit
+Dogs of Dow,Fitschen,Mean Reversion,Monthly,DJIA 30,Level1,Easy,Yes,,23.3%,Buy DJIA stocks down over past 5 days monthly
+TD Camouflage,DeMark,Mean Reversion,Daily,All,Level1,Easy,No,,,Close<Close[1] AND Close>Open AND Low<Low[2] → buy
+TPE Futures,Kurczek/Knapp,Trend Following,Daily,20 Futures,Level1,Easy,Yes,64.75,22.19%,Close>SMA(100) + 2 lower closes → buy (Sharpe 1.22)

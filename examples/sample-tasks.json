@@ -1,0 +1,26 @@
+[
+  {
+    "Task": "Design landing page",
+    "Status": "In Progress",
+    "Priority": "High",
+    "Assignee": "Alice",
+    "Due Date": "2026-05-01",
+    "Tags": "design, frontend"
+  },
+  {
+    "Task": "Set up CI/CD pipeline",
+    "Status": "To Do",
+    "Priority": "Medium",
+    "Assignee": "Bob",
+    "Due Date": "2026-05-15",
+    "Tags": "devops, infra"
+  },
+  {
+    "Task": "Write API documentation",
+    "Status": "Done",
+    "Priority": "Low",
+    "Assignee": "Carol",
+    "Due Date": "2026-04-20",
+    "Tags": "docs"
+  }
+]
